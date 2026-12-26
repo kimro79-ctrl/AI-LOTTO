@@ -2820,7 +2820,7 @@ private suspend fun downloadHistoricalDraws(bustCache: Boolean): List<Historical
         } finally {
             connection.disconnect()
         }
-    }.also {
+    }.let { appendBackupLatestIfNewer(it) }.also {
         HistoricalDrawCache.draws = it
         HistoricalDrawCache.lastFetchAt = System.currentTimeMillis()
     }

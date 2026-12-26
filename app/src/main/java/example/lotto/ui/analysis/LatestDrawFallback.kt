@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -59,4 +60,22 @@ suspend fun fetchLatestDrawWithFallback(): LatestDrawResult = coroutineScope {
         backup.drawNo > primary.drawNo -> backup
         else -> primary
     }
+}
+
+/**
+ * 전체 회차 목록(all.json)이 최신 회차보다 한 회차 뒤처졌을 때, 예비 출처의 최신 회차를 끝에 붙인다.
+ * - 목록의 마지막 회차 바로 다음 회차(+1)일 때만 붙인다 (중간이 비는 경우는 붙이지 않음)
+ * - 예비 출처가 실패하거나 5초 안에 응답이 없으면 원래 목록을 그대로 돌려준다
+ */
+suspend fun appendBackupLatestIfNewer(draws: List<HistoricalDraw>): List<HistoricalDraw> {
+    val maxNo = draws.maxOfOrNull { it.drawNo } ?: return draws
+    val backup = try {
+        withTimeoutOrNull(5000) { fetchLatestDrawFromBackup() }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    } ?: return draws
+    if (backup.drawNo != maxNo + 1) return draws
+    return draws + HistoricalDraw(backup.drawNo, backup.numbers, backup.bonusNo, backup.date)
 }
