@@ -780,7 +780,7 @@ fun LatestDrawCard() {
 
     LaunchedEffect(Unit) {
         try {
-            result = fetchLatestDraw()
+            result = fetchLatestDrawWithFallback()
         } catch (e: Exception) {
             errorMessage = "최신 당첨번호를 불러오지 못했어요"
         } finally {
